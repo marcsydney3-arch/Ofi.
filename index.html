@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OFI – Open Football Intelligence</title>
+<meta name="claude:search" content="Maquette d’interface en français pour une plateforme d’analyse du football appelée Open Football Intelligence (OFI), en violet et rose. Navigation entre tableau de bord, direct, compétitions, clubs, joueurs, modèles statistiques et sources. Contient un vrai calculateur de Poisson. Style proche des applications de scores comme Sofascore ou FotMob.">
+<style>
+:root{--bg:#f6f1fb;--card:#fff;--ink:#241337;--mute:#7a6a90;--line:#e6dcf3;--p:#8b3dff;--k:#ff3d9a;--grad:linear-gradient(135deg,#8b3dff,#ff3d9a);--hd:rgba(246,241,251,.92);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#140a24;--card:#1f1236;--ink:#f4ecff;--mute:#a998c4;--line:#33214f;--hd:rgba(20,10,36,.92);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#140a24;--card:#1f1236;--ink:#f4ecff;--mute:#a998c4;--line:#33214f;--hd:rgba(20,10,36,.92);color-scheme:dark}
+*{box-sizing:inherit}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 110px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--hd);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--hd);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 14px 0}
+.top{display:flex;align-items:center;gap:10px}
+.logo{font-weight:800;font-size:20px;letter-spacing:.5px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.top input{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
+nav a{white-space:nowrap;text-decoration:none;color:var(--mute);padding:6px 12px;border-radius:999px;font-size:14px;border:1px solid transparent}
+nav a.on{background:var(--grad);color:#fff;font-weight:600}
+main{padding:16px 14px 40px;max-width:1000px;margin:0 auto}
+h1{margin:0 0 4px;font-size:24px}
+.sub{color:var(--mute);margin:0 0 16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.card h3{margin:0 0 6px;font-size:15px}
+.empty{color:var(--mute);font-size:13px;border:1px dashed var(--line);border-radius:10px;padding:10px}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--grad);color:#fff;margin-bottom:8px}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin:8px 0}
+.bar i{display:block;height:100%}
+label{display:block;font-size:13px;color:var(--mute);margin:8px 0 2px}
+.card input[type=number]{width:100%;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+button{margin-top:10px;border:0;border-radius:10px;padding:9px 16px;background:var(--grad);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 6px;text-align:left;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+.ok{color:#e0267f}
+</style>
+</head>
+<body>
+<header>
+<div class="top"><span class="logo">OFI</span><input id="q" placeholder="Rechercher club, joueur, match…" aria-label="Recherche"></div>
+<nav id="nav"></nav>
+</header>
+<main id="app"></main>
+<script>
+var N="Donnée indisponible auprès des sources actuellement connectées.";
+var S=[
+["dashboard","Dashboard","Vue d’ensemble de votre poste d’analyse.",["Matchs en direct","Matchs du jour","Prochaines rencontres","Derniers résultats","Classements suivis","Tendances statistiques","Clubs consultés récemment","Joueurs à suivre"]],
+["live","Live Center","Scores, minute, événements et statistiques des matchs en cours.",["Matchs en cours","Événements (buts, cartons, remplacements)","Statistiques en direct","Live Intelligence"]],
+["match","Match Center","Fiche complète d’une rencontre.",["Chronologie","Compositions","Statistiques collectives","Synthèse analytique"]],
+["compet","Compétitions","Saisons, calendriers, résultats et buteurs.",["Championnats","Coupes","Calendrier","Buteurs"]],
+["clubs","Clubs","Forme sur 5, 10 ou 15 matchs, domicile/extérieur, séries.",["Fiche du club","Forme récente","Statistiques collectives","Graphiques d’évolution"]],
+["joueurs","Joueurs","Fiches individuelles et indicateurs.",["Fiche du joueur","Statistiques","Forme et régularité","Radar"]],
+["classements","Classements","Général, domicile, extérieur.",["Classement général","Domicile","Extérieur","Meilleures attaques et défenses"]],
+["comparateur","Comparateur","Clubs, joueurs, périodes, compétitions.",["Sélection","Tableau comparatif","Graphiques"]],
+["ia","Analyse IA","OFI AI : questions en français sur les données réelles.",["Conversation"]],
+["modeles","Modèles statistiques","Modèles explicables, hypothèses et limites.",[]],
+["sources","Sources et données","Connecteurs indépendants et état de la synchronisation.",[]],
+["params","Paramètres","Thème, favoris locaux, notifications facultatives.",[]]
+];
+var nav=document.getElementById("nav"),app=document.getElementById("app");
+S.forEach(function(s){var a=document.createElement("a");a.href="#"+s[0];a.textContent=s[1];a.dataset.id=s[0];nav.appendChild(a)});
+function card(t,extra){return '<div class="card"><h3>'+t+'</h3>'+(extra||'<div class="empty">'+N+'</div>')+'</div>'}
+function fact(n){var r=1;for(var i=2;i<=n;i++)r*=i;return r}
+function pois(l,k){return Math.exp(-l)*Math.pow(l,k)/fact(k)}
+function calc(){
+ var a=parseFloat(document.getElementById("lh").value),b=parseFloat(document.getElementById("la").value),o=document.getElementById("out");
+ if(!(a>=0&&b>=0)){o.textContent="Saisissez deux valeurs positives.";return}
+ var h=0,d=0,x=0,sc=[];
+ for(var i=0;i<=10;i++)for(var j=0;j<=10;j++){var p=pois(a,i)*pois(b,j);sc.push([i+"-"+j,p]);if(i>j)h+=p;else if(i==j)d+=p;else x+=p}
+ var t=h+d+x;h/=t;d/=t;x/=t;sc.sort(function(u,v){return v[1]-u[1]});
+ var f=function(v){return (v*100).toFixed(1)+" %"};
+ o.innerHTML='<div class="bar"><i style="width:'+h*100+'%;background:#8b3dff"></i><i style="width:'+d*100+'%;background:#b58cff"></i><i style="width:'+x*100+'%;background:#ff3d9a"></i></div>Domicile '+f(h)+' · Nul '+f(d)+' · Extérieur '+f(x)+'<br><small>Scores les plus probables : '+sc.slice(0,5).map(function(s){return s[0]+" ("+f(s[1]/t)+")"}).join(", ")+'</small>';
+}
+function view(id){
+ var s=S.filter(function(z){return z[0]==id})[0]||S[0],h='<h1>'+s[1]+'</h1><p class="sub">'+s[2]+'</p>';
+ if(s[0]=="modeles"){
+  h+='<div class="grid">'+card("Calculateur de Poisson",'<span class="tag">Calcul réel</span><div class="empty" style="margin-bottom:6px">Vous saisissez les buts attendus : aucune donnée de match n’est utilisée ni inventée.</div><label>Buts attendus – domicile</label><input id="lh" type="number" step="0.1" min="0" value="1.4"><label>Buts attendus – extérieur</label><input id="la" type="number" step="0.1" min="0" value="1.1"><button id="go">Calculer</button><div id="out" style="margin-top:10px"></div><small class="empty" style="display:block;margin-top:8px">Hypothèse : buts indépendants et suivant une loi de Poisson. Estimation, pas une certitude. Aucun conseil de pari.</small>')+card("Évaluation des modèles","<div class=\"empty\">Brier Score, Log Loss, calibration : non évalués. "+N+"</div>")+'</div>';
+ }else if(s[0]=="sources"){
+  h+='<div class="scroll card"><table><tr><th>Source</th><th>État</th><th>Dernière synchro</th></tr><tr><td><a href="https://www.football-data.org/client/register" target="_blank" rel="noopener">football-data.org</a></td><td class="ok">Non connecté</td><td>—</td></tr><tr><td><a href="https://github.com/openfootball" target="_blank" rel="noopener">openfootball</a> (domaine public)</td><td class="ok">Non connecté</td><td>—</td></tr><tr><td><a href="https://github.com/statsbomb/open-data" target="_blank" rel="noopener">StatsBomb Open Data</a></td><td class="ok">Non connecté</td><td>—</td></tr><tr><td><a href="https://www.api-football.com/pricing" target="_blank" rel="noopener">API-Football</a> (offre gratuite)</td><td class="ok">Non connecté</td><td>—</td></tr></table><p class="empty">Quotas, licences et couverture à vérifier avant connexion. Les clés restent côté serveur, jamais dans cette page. Synchro planifiée toutes les 12 h : à implémenter côté serveur.</p></div>';
+ }else if(s[0]=="params"){
+  h+='<div class="grid">'+card("Thème",'<button data-t="light">Clair</button> <button data-t="dark">Sombre</button>')+card("Favoris",'<div class="empty">Aucun favori. Le stockage local sera utilisé, sans compte.</div>')+card("Notifications","<div class=\"empty\">Désactivées (facultatives).</div>")+'</div>';
+ }else if(s[0]=="ia"){
+  h+='<div class="card"><h3>OFI AI</h3><div class="empty">Aucune donnée connectée : l’assistant n’a rien à analyser pour l’instant. Il distinguera faits, statistiques, estimations et informations indisponibles.</div></div>';
+ }else{
+  h+='<div class="grid">'+s[3].map(function(t){return card(t)}).join("")+'</div>';
+  if(s[0]=="live")h+='<div class="card" style="margin-top:12px"><h3>Probabilités en direct</h3><div class="bar"><i style="width:100%;background:var(--line)"></i></div><div class="empty">Domicile — · Nul — · Extérieur — (en attente d’un match en direct)</div></div>';
+ }
+ app.innerHTML=h;
+ var g=document.getElementById("go");if(g){g.onclick=calc;calc()}
+ Array.prototype.forEach.call(document.querySelectorAll("[data-t]"),function(b){b.onclick=function(){document.documentElement.setAttribute("data-theme",b.dataset.t)}});
+ Array.prototype.forEach.call(nav.children,function(a){a.classList.toggle("on",a.dataset.id==s[0])});
+}
+function route(){view(location.hash.slice(1))}
+window.addEventListener("hashchange",route);route();
+document.getElementById("q").addEventListener("keydown",function(e){if(e.key=="Enter"){app.innerHTML='<h1>Recherche</h1><div class="card"><div class="empty">Aucun résultat pour «&nbsp;'+this.value.replace(/[<>&]/g,"")+'&nbsp;». '+N+'</div></div>'}});
+</script>
+</body>
+</html>
