@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OFI – Open Football Intelligence</title>
+<meta name="description" content="Plateforme gratuite d’analyse du football en français, violet et rose. Résultats et classements calculés depuis les données ouvertes openfootball.">
+<style>
+:root{--bg:#f6f1fb;--card:#fff;--ink:#241337;--mute:#7a6a90;--line:#e6dcf3;--p:#8b3dff;--k:#ff3d9a;--grad:linear-gradient(135deg,#8b3dff,#ff3d9a);--hd:rgba(246,241,251,.92);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#140a24;--card:#1f1236;--ink:#f4ecff;--mute:#a998c4;--line:#33214f;--hd:rgba(20,10,36,.92);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#140a24;--card:#1f1236;--ink:#f4ecff;--mute:#a998c4;--line:#33214f;--hd:rgba(20,10,36,.92);color-scheme:dark}
+*{box-sizing:inherit}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 110px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--hd);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--hd);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 14px 0}
+.top{display:flex;align-items:center;gap:10px}
+.logo{font-weight:800;font-size:20px;letter-spacing:.5px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.top input{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
+nav a{white-space:nowrap;text-decoration:none;color:var(--mute);padding:6px 12px;border-radius:999px;font-size:14px;border:1px solid transparent}
+nav a.on{background:var(--grad);color:#fff;font-weight:600}
+main{padding:16px 14px 40px;max-width:1000px;margin:0 auto}
+main a{color:var(--p)}
+h1{margin:0 0 4px;font-size:24px}
+.sub{color:var(--mute);margin:0 0 12px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+select{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 10px;font:inherit;max-width:100%}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.grid .card{margin:0}
+.card h3{margin:0 0 6px;font-size:15px}
+.empty{color:var(--mute);font-size:13px;border:1px dashed var(--line);border-radius:10px;padding:10px;margin:6px 0}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--grad);color:#fff;margin-bottom:8px}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin:8px 0}
+.bar i{display:block;height:100%}
+label{display:block;font-size:13px;color:var(--mute);margin:8px 0 2px}
+.card input[type=number]{width:100%;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+button{margin-top:10px;border:0;border-radius:10px;padding:9px 16px;background:var(--grad);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 6px;text-align:left;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+.ok{color:#e0267f}
+.f{display:inline-block;width:20px;height:20px;border-radius:50%;font-size:11px;text-align:center;line-height:20px;color:#fff;margin-right:3px}
+.fV{background:#8b3dff}.fN{background:#a99bbd}.fD{background:#ff3d9a}
+</style>
+</head>
+<body>
+<header>
+<div class="top"><span class="logo">OFI</span><input id="q" placeholder="Rechercher un club…" aria-label="Recherche"></div>
+<nav id="nav"></nav>
+</header>
+<main id="app"></main>
+<script>
+var N="Donnée indisponible auprès des sources actuellement connectées.";
+var LG={"en.1":"Premier League","de.1":"Bundesliga","es.1":"La Liga","it.1":"Serie A","fr.1":"Ligue 1"},SE=["2026-27","2025-26"];
+var st={lg:"en.1",se:"2026-27",n:"5",mode:"all"},cache={},tok=0;
+var U="https://raw.githubusercontent.com/openfootball/football.json/master/";
+var S=[["dashboard","Dashboard","Vue d’ensemble de la compétition choisie.",1],["live","Live Center","Scores et événements en cours.",0],["match","Match Center","Derniers résultats.",1],["compet","Compétitions","Calendrier et résultats par journée.",1],["clubs","Clubs","Forme sur 5, 10 ou 15 matchs.",1],["joueurs","Joueurs","Fiches individuelles.",0],["classements","Classements","Calculés à partir des résultats.",1],["comparateur","Comparateur","Confrontations directes entre deux clubs.",1],["ia","Analyse IA","OFI AI.",0],["modeles","Modèles statistiques","Modèle de Poisson explicable, non évalué.",1],["sources","Sources et données","Connecteurs et état.",0],["params","Paramètres","Thème.",0]];
+var nav=document.getElementById("nav"),app=document.getElementById("app");
+S.forEach(function(s){var a=document.createElement("a");a.href="#"+s[0];a.textContent=s[1];a.dataset.id=s[0];nav.appendChild(a)});
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function fd(d){return d.split("-").reverse().join("/")}
+function P(a){return a.map(function(x){return[x,x]})}
+function sel(k,l){return '<select data-k="'+k+'" aria-label="'+k+'">'+l.map(function(x){return '<option value="'+esc(x[0])+'"'+(x[0]==st[k]?" selected":"")+'>'+esc(x[1])+'</option>'}).join("")+'</select>'}
+function ctl(){return '<div class="ctl">'+sel("lg",Object.keys(LG).map(function(k){return[k,LG[k]]}))+sel("se",P(SE))+'</div>'}
+function box(t,i){return '<div class="card"><h3>'+t+'</h3>'+i+'</div>'}
+function nd(){return '<div class="empty">'+N+'</div>'}
+function load(){var k=st.se+"/"+st.lg;if(cache[k])return Promise.resolve(cache[k]);
+ return fetch(U+k+".json").then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
+  var ms=d.matches.map(function(m){var p=m.score&&m.score.ft;return{r:m.round,d:m.date,t:m.time||"",h:m.team1,a:m.team2,hg:p?p[0]:null,ag:p?p[1]:null,ht:m.score&&m.score.ht}});
+  ms.sort(function(x,y){var a=x.d+x.t,b=y.d+y.t;return a<b?-1:a>b?1:0});
+  return cache[k]={name:d.name,ms:ms,at:new Date()}})}
+function pl(c){return c.ms.filter(function(m){return m.hg!==null})}
+function teams(c){var o={};c.ms.forEach(function(m){o[m.h]=1;o[m.a]=1});return Object.keys(o).sort()}
+function table(c,mode){var T={};pl(c).forEach(function(m){
+ [[m.h,m.hg,m.ag,"h"],[m.a,m.ag,m.hg,"a"]].forEach(function(x){
+  if(mode!="all"&&mode!=x[3])return;
+  var r=T[x[0]]||(T[x[0]]={n:x[0],j:0,v:0,nn:0,d:0,bp:0,bc:0,p:0});
+  r.j++;r.bp+=x[1];r.bc+=x[2];if(x[1]>x[2]){r.v++;r.p+=3}else if(x[1]==x[2]){r.nn++;r.p++}else r.d++})});
+ return Object.keys(T).map(function(k){return T[k]}).sort(function(a,b){return b.p-a.p||(b.bp-b.bc)-(a.bp-a.bc)||b.bp-a.bp})}
+function tm(c,t){return pl(c).filter(function(m){return m.h==t||m.a==t}).map(function(m){var h=m.h==t;return{d:m.d,o:h?m.a:m.h,h:h,f:h?m.hg:m.ag,c:h?m.ag:m.hg}})}
+function res(x){return x.f>x.c?"V":x.f==x.c?"N":"D"}
+function chips(a){return a.length?a.map(function(x){var r=res(x);return '<span class="f f'+r+'" title="'+esc(x.o)+' '+x.f+'-'+x.c+'">'+r+'</span>'}).join(""):"—"}
+function agg(a){var s={j:a.length,v:0,n:0,d:0,bp:0,bc:0,cs:0};a.forEach(function(x){var r=res(x);if(r=="V")s.v++;else if(r=="N")s.n++;else s.d++;s.bp+=x.f;s.bc+=x.c;if(x.c==0)s.cs++});return s}
+function serie(a){if(!a.length)return"—";var r=res(a[a.length-1]),k=0;for(var i=a.length-1;i>=0&&res(a[i])==r;i--)k++;return k+" "+{V:"victoire(s)",N:"nul(s)",D:"défaite(s)"}[r]}
+function avg(x,j){return j?(x/j).toFixed(2):"—"}
+function mt(ms){if(!ms.length)return nd();return '<div class="scroll"><table>'+ms.map(function(m){return '<tr><td>'+fd(m.d)+'</td><td>'+esc(m.h)+'</td><td><b>'+(m.hg===null?'—':m.hg+'-'+m.ag)+'</b></td><td>'+esc(m.a)+'</td></tr>'}).join("")+'</table></div>'}
+function srcl(c){var p=pl(c);return '<p class="empty">Source : <a href="https://github.com/openfootball/football.json" target="_blank" rel="noopener">openfootball</a> (domaine public) · récupéré le '+c.at.toLocaleString("fr-FR")+' · dernier match joué dans ces données : '+(p.length?fd(p[p.length-1].d):"aucun")+'. Données mises à jour par la communauté : elles peuvent avoir du retard.</p>'}
+function page(id,c){var p=pl(c),tt=teams(c);
+ if(id=="dashboard"){var t=table(c,"all").slice(0,5);
+  return '<div class="grid">'+box("Derniers résultats",mt(p.slice(-8).reverse()))+box("Prochains matchs (sans score)",mt(c.ms.filter(function(m){return m.hg===null}).slice(0,8)))+box("Top 5",'<table>'+t.map(function(r,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(r.n)+'</td><td>'+r.j+' j</td><td><b>'+r.p+' pts</b></td></tr>'}).join("")+'</table>')+box("Matchs en direct",nd())+'</div>'}
+ if(id=="match")return box("20 derniers résultats",'<div class="scroll"><table>'+p.slice(-20).reverse().map(function(m){return '<tr><td>'+fd(m.d)+'</td><td>'+esc(m.h)+'</td><td><b>'+m.hg+'-'+m.ag+'</b></td><td>'+esc(m.a)+'</td><td>'+(m.ht?'MT '+m.ht[0]+'-'+m.ht[1]:'')+'</td></tr>'}).join("")+'</table></div>')+box("Buteurs, compositions, statistiques",nd());
+ if(id=="compet"){var rs=[];c.ms.forEach(function(m){if(rs.indexOf(m.r)<0)rs.push(m.r)});if(!st.rd)st.rd=p.length?p[p.length-1].r:rs[0];
+  return '<div class="ctl">'+sel("rd",P(rs))+'</div>'+box(esc(c.name)+" – "+esc(st.rd),mt(c.ms.filter(function(m){return m.r==st.rd})))+box("Buteurs",nd());}
+ if(id=="classements"){var t2=table(c,st.mode);
+  return '<div class="ctl">'+sel("mode",[["all","Général"],["h","Domicile"],["a","Extérieur"]])+'</div>'+box(esc(c.name),'<div class="scroll"><table><tr><th>#</th><th>Club</th><th>J</th><th>V</th><th>N</th><th>D</th><th>BP</th><th>BC</th><th>Diff</th><th>Pts</th>'+(st.mode=="all"?'<th>Forme</th>':'')+'</tr>'+t2.map(function(r,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(r.n)+'</td><td>'+r.j+'</td><td>'+r.v+'</td><td>'+r.nn+'</td><td>'+r.d+'</td><td>'+r.bp+'</td><td>'+r.bc+'</td><td>'+(r.bp-r.bc)+'</td><td><b>'+r.p+'</b></td>'+(st.mode=="all"?'<td>'+chips(tm(c,r.n).slice(-5))+'</td>':'')+'</tr>'}).join("")+'</table></div><p class="empty">Calculé par OFI à partir des scores. Départage simplifié : points, différence de buts, buts marqués.</p>')}
+ if(id=="clubs"){if(!st.cl)st.cl=tt[0];var a=tm(c,st.cl),w=a.slice(-st.n),s=agg(w),d=agg(w.filter(function(x){return x.h})),e=agg(w.filter(function(x){return!x.h}));
+  return '<div class="ctl">'+sel("cl",P(tt))+sel("n",[["5","5 derniers"],["10","10 derniers"],["15","15 derniers"]])+'</div>'+box(esc(st.cl),'<p>'+chips(w)+'</p><table><tr><td>Matchs</td><td>'+s.j+'</td></tr><tr><td>V / N / D</td><td>'+s.v+' / '+s.n+' / '+s.d+'</td></tr><tr><td>Buts marqués</td><td>'+s.bp+' ('+avg(s.bp,s.j)+' par match)</td></tr><tr><td>Buts encaissés</td><td>'+s.bc+' ('+avg(s.bc,s.j)+' par match)</td></tr><tr><td>Clean sheets</td><td>'+s.cs+'</td></tr><tr><td>Série en cours</td><td>'+serie(a)+'</td></tr><tr><td>Domicile (V/N/D)</td><td>'+d.v+'/'+d.n+'/'+d.d+'</td></tr><tr><td>Extérieur (V/N/D)</td><td>'+e.v+'/'+e.n+'/'+e.d+'</td></tr></table>')+box("Possession, tirs, xG",nd())}
+ if(id=="comparateur"){if(!st.c1)st.c1=tt[0];if(!st.c2)st.c2=tt[1];var h=p.filter(function(m){return(m.h==st.c1&&m.a==st.c2)||(m.h==st.c2&&m.a==st.c1)}),w1=0,w2=0,nn=0;
+  h.forEach(function(m){var g1=m.h==st.c1?m.hg:m.ag,g2=m.h==st.c1?m.ag:m.hg;if(g1>g2)w1++;else if(g1<g2)w2++;else nn++});
+  return '<div class="ctl">'+sel("c1",P(tt))+sel("c2",P(tt))+'</div>'+box("Forme (5 derniers)",esc(st.c1)+' '+chips(tm(c,st.c1).slice(-5))+'<br>'+esc(st.c2)+' '+chips(tm(c,st.c2).slice(-5)))+box("Confrontations directes",(st.c1==st.c2?'<div class="empty">Choisissez deux clubs différents.</div>':'<p>'+esc(st.c1)+' '+w1+' · Nuls '+nn+' · '+esc(st.c2)+' '+w2+'</p>'+mt(h))+'<p class="empty">Uniquement la saison et le championnat sélectionnés : pas d’historique plus ancien.</p>')}
+ if(id=="modeles"){if(!st.c1)st.c1=tt[0];if(!st.c2)st.c2=tt[1];
+  return '<div class="grid">'+box("Calculateur de Poisson",'<span class="tag">Calcul réel</span><label>Buts attendus – domicile</label><input id="lh" type="number" step="0.1" min="0" value="1.4"><label>Buts attendus – extérieur</label><input id="la" type="number" step="0.1" min="0" value="1.1"><button id="go">Calculer</button><div id="out" style="margin-top:10px"></div><p class="empty">Hypothèse : buts indépendants suivant une loi de Poisson. Estimation, pas une certitude. Aucun conseil de pari.</p>')+box("Depuis les données de la saison",'<div class="ctl">'+sel("c1",P(tt))+sel("c2",P(tt))+'</div><button id="fill">Estimer les buts attendus</button><p class="empty">Force offensive et défensive de chaque club (domicile pour le premier, extérieur pour le second) par rapport à la moyenne du championnat. Modèle simple, non évalué (Brier, Log Loss : à faire).</p>')+box("Évaluation du modèle",nd())+'</div>'}
+ return""}
+function stat(id){
+ if(id=="live")return box("Matchs en cours",nd())+box("Probabilités en direct",'<div class="bar"><i style="width:100%;background:var(--line)"></i></div><div class="empty">Domicile — · Nul — · Extérieur — (aucune source de direct connectée)</div>');
+ if(id=="joueurs")return box("Joueurs",'<div class="empty">openfootball ne fournit pas de données de joueurs. '+N+'</div>');
+ if(id=="ia")return box("OFI AI",'<div class="empty">Pas encore active. Elle ne répondra qu’avec des données réellement présentes et signalera ce qui manque.</div>');
+ if(id=="sources"){var k=Object.keys(cache).map(function(x){return cache[x].at}).sort().pop();
+  var r=function(u,n,s,d){return '<tr><td><a href="'+u+'" target="_blank" rel="noopener">'+n+'</a></td><td class="ok">'+s+'</td><td>'+d+'</td></tr>'};
+  return '<div class="scroll card"><table><tr><th>Source</th><th>État</th><th>Dernière lecture</th></tr>'+r("https://github.com/openfootball/football.json","openfootball (domaine public)","Connecté (lecture seule)",k?k.toLocaleString("fr-FR"):"—")+r("https://www.football-data.org/client/register","football-data.org","Non connecté","—")+r("https://github.com/statsbomb/open-data","StatsBomb Open Data","Non connecté","—")+r("https://www.api-football.com/pricing","API-Football (offre gratuite)","Non connecté","—")+'</table><p class="empty">Pas de direct, de joueurs ni de statistiques détaillées avec openfootball. Les clés des autres sources devront rester côté serveur, jamais dans cette page.</p></div>'}
+ if(id=="params")return box("Thème",'<button data-t="light">Clair</button> <button data-t="dark">Sombre</button>')+box("Favoris et notifications",'<div class="empty">Pas encore disponibles.</div>');
+ return""}
+function pois(l,k){var f=1;for(var i=2;i<=k;i++)f*=i;return Math.exp(-l)*Math.pow(l,k)/f}
+function calc(){var a=parseFloat(document.getElementById("lh").value),b=parseFloat(document.getElementById("la").value),o=document.getElementById("out");
+ if(!(a>=0&&b>=0)){o.textContent="Saisissez deux valeurs positives.";return}
+ var h=0,d=0,x=0,sc=[];
+ for(var i=0;i<=10;i++)for(var j=0;j<=10;j++){var p=pois(a,i)*pois(b,j);sc.push([i+"-"+j,p]);if(i>j)h+=p;else if(i==j)d+=p;else x+=p}
+ var t=h+d+x;h/=t;d/=t;x/=t;sc.sort(function(u,v){return v[1]-u[1]});
+ var f=function(v){return(v*100).toFixed(1)+" %"};
+ o.innerHTML='<div class="bar"><i style="width:'+h*100+'%;background:#8b3dff"></i><i style="width:'+d*100+'%;background:#b58cff"></i><i style="width:'+x*100+'%;background:#ff3d9a"></i></div>Domicile '+f(h)+' · Nul '+f(d)+' · Extérieur '+f(x)+'<br><small>Scores les plus probables : '+sc.slice(0,5).map(function(s){return s[0]+" ("+f(s[1]/t)+")"}).join(", ")+'</small>'}
+function fill(c){var p=pl(c),o=document.getElementById("out"),H=0,A=0;p.forEach(function(m){H+=m.hg;A+=m.ag});
+ var hm=p.filter(function(m){return m.h==st.c1}),am=p.filter(function(m){return m.a==st.c2});
+ if(st.c1==st.c2||hm.length<3||am.length<3){o.textContent="Pas assez de matchs joués (ou deux clubs identiques) : "+N;return}
+ var ah=H/p.length,aa=A/p.length,s=function(a,f){return a.reduce(function(t,m){return t+f(m)},0)/a.length};
+ document.getElementById("lh").value=((s(hm,function(m){return m.hg})/ah)*(s(am,function(m){return m.hg})/ah)*ah).toFixed(2);
+ document.getElementById("la").value=((s(am,function(m){return m.ag})/aa)*(s(hm,function(m){return m.ag})/aa)*aa).toFixed(2);calc()}
+function view(){var id=location.hash.slice(1),s=S.filter(function(z){return z[0]==id})[0]||S[0],tk=++tok;id=s[0];
+ Array.prototype.forEach.call(nav.children,function(a){a.classList.toggle("on",a.dataset.id==id)});
+ var h='<h1>'+s[1]+'</h1><p class="sub">'+s[2]+'</p>';
+ if(!s[3]){app.innerHTML=h+stat(id);return}
+ app.innerHTML=h+ctl()+'<div class="empty">Chargement des données openfootball…</div>';
+ load().then(function(c){if(tk!=tok)return;app.innerHTML=h+ctl()+page(id,c)+srcl(c);
+  if(id=="modeles"){document.getElementById("go").onclick=calc;document.getElementById("fill").onclick=function(){fill(c)};calc()}})
+ .catch(function(){if(tk==tok)app.innerHTML=h+ctl()+'<div class="card"><div class="empty">Impossible de lire ces données (connexion ou fichier absent). '+N+'</div></div>'})}
+document.addEventListener("change",function(e){var k=e.target.dataset.k;if(!k)return;st[k]=e.target.value;if(k=="lg"||k=="se")st.cl=st.c1=st.c2=st.rd=null;view()});
+document.addEventListener("click",function(e){var t=e.target.dataset;if(t.t)document.documentElement.setAttribute("data-theme",t.t);if(t.cl){st.cl=t.cl;if(location.hash=="#clubs")view();else location.hash="clubs"}});
+window.addEventListener("hashchange",view);view();
+document.getElementById("q").addEventListener("keydown",function(e){if(e.key!="Enter")return;var v=this.value.toLowerCase().trim(),tk=++tok;
+ load().then(function(c){if(tk!=tok)return;var r=teams(c).filter(function(n){return n.toLowerCase().indexOf(v)>=0});
+  app.innerHTML='<h1>Recherche</h1>'+ctl()+box("Clubs ("+esc(c.name)+")",r.length?r.map(function(n){return '<p><a href="#clubs" data-cl="'+esc(n)+'">'+esc(n)+'</a></p>'}).join(""):'<div class="empty">Aucun résultat. '+N+'</div>')})})
+</script>
+</body>
+</html>
